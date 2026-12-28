@@ -19,22 +19,26 @@ STAGED_VER=$(git show ":$FILE" 2>/dev/null | extract_version || true)
 
 HEAD_VER=$(git show "HEAD:$FILE" 2>/dev/null | extract_version || true)
 
-# If VERSION was already changed manually (or newly added), keep it as-is.
-if [ "$STAGED_VER" != "$HEAD_VER" ]; then
-  exit 0
+if [ "$STAGED_VER" = "$HEAD_VER" ]; then
+  MAJOR=$(printf '%s\n' "$STAGED_VER" | cut -d. -f1)
+  MINOR=$(printf '%s\n' "$STAGED_VER" | cut -d. -f2)
+  TARGET_VER="${MAJOR}.$((MINOR + 1))"
+else
+  # VERSION was changed manually (or newly added); keep it and sync meta tag URLs.
+  TARGET_VER="$STAGED_VER"
 fi
-
-MAJOR=$(printf '%s\n' "$STAGED_VER" | cut -d. -f1)
-MINOR=$(printf '%s\n' "$STAGED_VER" | cut -d. -f2)
-NEW_VER="${MAJOR}.$((MINOR + 1))"
 
 TMP_FILE=$(mktemp "${TMPDIR:-/tmp}/wedding-version.XXXXXX")
 trap 'rm -f "$TMP_FILE"' EXIT
-sed "s/^\([[:space:]]*var VERSION = '\)${MAJOR}\.${MINOR}\(';.*\)$/\1${NEW_VER}\2/" "$FILE" > "$TMP_FILE"
+sed \
+  -e "s/^\([[:space:]]*var VERSION = '\)[0-9][0-9]*\.[0-9][0-9]*\(';.*\)$/\1${TARGET_VER}\2/" \
+  -e "s|\(https://codebear22\.github\.io/[^\"'? ]*\)?v=[0-9][0-9]*\.[0-9][0-9]*|\1?v=${TARGET_VER}|g" \
+  "$FILE" > "$TMP_FILE"
 
 if cmp -s "$FILE" "$TMP_FILE"; then
-  echo "pre-commit: failed to update VERSION in $FILE" >&2
-  exit 1
+  rm -f "$TMP_FILE"
+  trap - EXIT
+  exit 0
 fi
 
 # Overwrite in place to preserve file permissions.
@@ -43,4 +47,8 @@ rm -f "$TMP_FILE"
 trap - EXIT
 
 git add "$FILE"
-echo "pre-commit: bumped VERSION ${STAGED_VER} -> ${NEW_VER} in ${FILE}"
+if [ "$STAGED_VER" = "$HEAD_VER" ]; then
+  echo "pre-commit: bumped VERSION ${STAGED_VER} -> ${TARGET_VER} in ${FILE}"
+else
+  echo "pre-commit: synced codebear22.github.io URLs to v=${TARGET_VER} in ${FILE}"
+fi

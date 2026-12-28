@@ -9,7 +9,7 @@
 <!-- Site version: update this value (e.g. '1.2') when releasing changes. -->
 <script>
 (function () {
-  var VERSION = '1.2';
+  var VERSION = '1.3';
   window.SITE_VERSION = VERSION;
   try {
     var url = new URL(window.location.href);
@@ -32,9 +32,9 @@
 <meta property="og:site_name" content="Sangeeta weds Kunal">
 <meta property="og:title" content="शुभ विवाह | कुनाल ❋ संगीता">
 <meta property="og:description" content="15 फ़रवरी 2027 • ग़ाज़ियाबाद — आपको सादर आमंत्रित करते हैं। आपका शुभ आगमन ही हमारा आशीर्वाद है।">
-<meta property="og:url" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/">
-<meta property="og:image" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/og-image.jpg">
-<meta property="og:image:secure_url" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/og-image.jpg">
+<meta property="og:url" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/?v=1.3">
+<meta property="og:image" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/og-image.jpg?v=1.3">
+<meta property="og:image:secure_url" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/og-image.jpg?v=1.3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -44,7 +44,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="शुभ विवाह | कुनाल ❋ संगीता">
 <meta name="twitter:description" content="15 फ़रवरी 2027 • ग़ाज़ियाबाद — आपको सादर आमंत्रित करते हैं।">
-<meta name="twitter:image" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/og-image.jpg">
+<meta name="twitter:image" content="https://codebear22.github.io/sangeeta-kunal-wedding-invitation/og-image.jpg?v=1.3">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Mukta:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,500&display=swap" rel="stylesheet">
@@ -1019,15 +1019,21 @@
     if (el && value !== undefined && value !== null) el.textContent = value;
   }
 
-  var PAGE_CACHE_BUST = String(Date.now());
-  function noCacheUrl(rawUrl) {
-    if (!rawUrl) return '';
+  var SITE_VERSION = window.SITE_VERSION || '';
+  var VERSIONED_ORIGIN = 'https://codebear22.github.io';
+  function versionedUrl(rawUrl) {
+    if (!rawUrl || !SITE_VERSION) return rawUrl || '';
     try {
       var u = new URL(rawUrl, window.location.href);
-      u.searchParams.set('cb', PAGE_CACHE_BUST);
+      if (u.origin === VERSIONED_ORIGIN) {
+        u.searchParams.set('v', SITE_VERSION);
+      }
       return u.toString();
     } catch (e) {
-      return rawUrl + (rawUrl.indexOf('?') === -1 ? '?' : '&') + 'cb=' + PAGE_CACHE_BUST;
+      if (rawUrl.indexOf(VERSIONED_ORIGIN) === 0) {
+        return rawUrl + (rawUrl.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(SITE_VERSION);
+      }
+      return rawUrl;
     }
   }
 
@@ -1067,7 +1073,7 @@
   }
 
   var introImg = document.getElementById('introImage');
-  if (introImg && CONFIG.media.introImage) introImg.src = noCacheUrl(CONFIG.media.introImage);
+  if (introImg && CONFIG.media.introImage) introImg.src = versionedUrl(CONFIG.media.introImage);
 
   // Venue + map
   setText('venueName', CONFIG.venue.name);
@@ -1303,8 +1309,8 @@
   (function initHeroVideo() {
     var video = document.getElementById('heroVideo');
     if (!video) return;
-    var DESKTOP_SRC = CONFIG.media.heroVideoDesktop || '';
-    var MOBILE_SRC = CONFIG.media.heroVideoMobile || '';
+    var DESKTOP_SRC = versionedUrl(CONFIG.media.heroVideoDesktop || '');
+    var MOBILE_SRC = versionedUrl(CONFIG.media.heroVideoMobile || '');
     if (!DESKTOP_SRC && !MOBILE_SRC) return;
 
     function pick() {
@@ -1400,8 +1406,8 @@
   var doorFrame = document.getElementById('doorFrame');
   var opened = false;
 
-  var BG_MUSIC_SRC = CONFIG.media.bgMusicPrimary || '';
-  var BG_MUSIC_SECONDARY_SRC = CONFIG.media.bgMusicSecondary || '';
+  var BG_MUSIC_SRC = versionedUrl(CONFIG.media.bgMusicPrimary || '');
+  var BG_MUSIC_SECONDARY_SRC = versionedUrl(CONFIG.media.bgMusicSecondary || '');
   var TARGET_VOLUME = 0.6;
   var CROSSFADE_MS = 1500;
   var activeTrack = 'hero';
