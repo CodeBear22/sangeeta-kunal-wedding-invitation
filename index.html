@@ -6,6 +6,20 @@
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- Site version: update this value (e.g. '1.2') when releasing changes. -->
+<script>
+(function () {
+  var VERSION = '1.1';
+  window.SITE_VERSION = VERSION;
+  try {
+    var url = new URL(window.location.href);
+    if (url.searchParams.get('v') !== VERSION) {
+      url.searchParams.set('v', VERSION);
+      window.history.replaceState(null, '', url.toString());
+    }
+  } catch (e) {}
+})();
+</script>
 <meta name="theme-color" content="#3A0B12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

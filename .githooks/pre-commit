@@ -1,0 +1,46 @@
+#!/bin/sh
+set -e
+
+FILE="index.html"
+[ -f "$FILE" ] || exit 0
+
+# Skip if index.html has unstaged changes so unrelated edits are never staged.
+if ! git diff --quiet -- "$FILE"; then
+  echo "pre-commit: skipping auto-version bump ($FILE has unstaged changes)." >&2
+  exit 0
+fi
+
+extract_version() {
+  sed -n "s/^[[:space:]]*var VERSION = '\([0-9][0-9]*\.[0-9][0-9]*\)';/\1/p" | head -n 1
+}
+
+STAGED_VER=$(git show ":$FILE" 2>/dev/null | extract_version || true)
+[ -n "$STAGED_VER" ] || exit 0
+
+HEAD_VER=$(git show "HEAD:$FILE" 2>/dev/null | extract_version || true)
+
+# If VERSION was already changed manually (or newly added), keep it as-is.
+if [ "$STAGED_VER" != "$HEAD_VER" ]; then
+  exit 0
+fi
+
+MAJOR=$(printf '%s\n' "$STAGED_VER" | cut -d. -f1)
+MINOR=$(printf '%s\n' "$STAGED_VER" | cut -d. -f2)
+NEW_VER="${MAJOR}.$((MINOR + 1))"
+
+TMP_FILE=$(mktemp "${TMPDIR:-/tmp}/wedding-version.XXXXXX")
+trap 'rm -f "$TMP_FILE"' EXIT
+sed "s/^\([[:space:]]*var VERSION = '\)${MAJOR}\.${MINOR}\(';.*\)$/\1${NEW_VER}\2/" "$FILE" > "$TMP_FILE"
+
+if cmp -s "$FILE" "$TMP_FILE"; then
+  echo "pre-commit: failed to update VERSION in $FILE" >&2
+  exit 1
+fi
+
+# Overwrite in place to preserve file permissions.
+cat "$TMP_FILE" > "$FILE"
+rm -f "$TMP_FILE"
+trap - EXIT
+
+git add "$FILE"
+echo "pre-commit: bumped VERSION ${STAGED_VER} -> ${NEW_VER} in ${FILE}"
